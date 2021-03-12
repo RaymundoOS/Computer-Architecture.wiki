@@ -1,0 +1,348 @@
+INSTITUTO TECNOLÓGICO Y DE ESTUDIOS SUPERIORES DE MONTERREY EN PUEBLA
+
+Profesor Emmanuel Torres Rios
+
+Juvenal Rafael Mercado Cano A01730700	
+				
+Raymundo Ortiz Salazar A01731327 
+
+Jesús Flores Bibiano A01327143
+
+La actividad 1.6 consiste en trabajar con Arduino y las 4 matrices de leds de 8 x 8 y establecer el uso de comandos por serial para controlarlo.
+
+Para el ejercicio que se propone, vamos a definir instrucciones de control como las siguientes:
+-Escribir mensaje
+-Limpiar pantalla 
+-Pausar pantalla 
+-Desplegar mensaje de memoria de captura
+-Desplegar únicamente animación
+
+Introducción
+En esta práctica se nos encargó realizar un programa que pudiera mostrar un mensaje en una matriz de 4 módulos de leds 8x8, a su vez ser capaz de cambiar este según se requiera y tener una animación preprogramada que se pueda activar cuando se pida por el usuario. Para desarrollar este programa se utilizara un arduino como unidad central que se encargará de alimentar y controlar la matriz de leds. Se programa con la IDE de arduino y se utiliza la librería “LEDMatrixDriver” para controlar la matriz.  
+
+Desarrollo
+
+Materiales
+Arduino Uno
+Módulo de 4 matrices led 8x8
+
+Software
+Arduino IDE
+
+Conexiones
+CK = 13
+DIN = 11
+GND = GND
+Vin = Vout
+
+Código
+#include <LEDMatrixDriver.hpp>
+
+//La libreria ocupa los pines de SPI del Arduino, por lo que se conecta en los siguientes pines
+
+//CK = 13
+
+//DIN = 11
+
+byte leds[32][8];
+
+const uint8_t LEDMATRIX_CS_PIN = 9;
+
+// Number of 8x8 segments you are connecting
+const int LEDMATRIX_SEGMENTS = 4;
+
+const int LEDMATRIX_WIDTH    = LEDMATRIX_SEGMENTS * 8;
+ 
+// The LEDMatrixDriver class instance
+LEDMatrixDriver lmd(LEDMATRIX_SEGMENTS, LEDMATRIX_CS_PIN);
+
+const int ANIM_DELAY = 60;// velocidad de la animacion, numero mayor menor velocidad
+
+String message; // variable que guardara comandos que se envian por serial
+
+char text[10]; // buffer de texto de 10 caracteres
+
+int len;
+
+void setup() {
+  //inicializamos el serial a 9600 bauds
+  Serial.begin(9600);
+
+  //inicializamos la matriz de leds y fijamos intensidad
+  lmd.setEnabled(true);
+  lmd.setIntensity(1);   // 0 = low, 10 = high
+}
+int x=0, y=0;   // start top left
+bool s = true;  // start with led on
+
+//Declaramos los bytes que formaran nuestros caracteres en la matriz
+byte font[95][8] = { {0,0,0,0,0,0,0,0}, // SPACE
+                     {0x10,0x18,0x18,0x18,0x18,0x00,0x18,0x18}, // EXCL
+                     {0x28,0x28,0x08,0x00,0x00,0x00,0x00,0x00}, // QUOT
+                     {0x00,0x0a,0x7f,0x14,0x28,0xfe,0x50,0x00}, // #
+                     {0x10,0x38,0x54,0x70,0x1c,0x54,0x38,0x10}, // $
+                     {0x00,0x60,0x66,0x08,0x10,0x66,0x06,0x00}, // %
+                     {0,0,0,0,0,0,0,0}, // &
+                     {0x00,0x10,0x18,0x18,0x08,0x00,0x00,0x00}, // '
+                     {0x02,0x04,0x08,0x08,0x08,0x08,0x08,0x04}, // (
+                     {0x40,0x20,0x10,0x10,0x10,0x10,0x10,0x20}, // )
+                     {0x00,0x10,0x54,0x38,0x10,0x38,0x54,0x10}, // *
+                     {0x00,0x08,0x08,0x08,0x7f,0x08,0x08,0x08}, // +
+                     {0x00,0x00,0x00,0x00,0x00,0x18,0x18,0x08}, // COMMA
+                     {0x00,0x00,0x00,0x00,0x7e,0x00,0x00,0x00}, // -
+                     {0x00,0x00,0x00,0x00,0x00,0x00,0x06,0x06}, // DOT
+                     {0x00,0x04,0x04,0x08,0x10,0x20,0x40,0x40}, // /
+                     {0x00,0x38,0x44,0x4c,0x54,0x64,0x44,0x38}, // 0
+                     {0x04,0x0c,0x14,0x24,0x04,0x04,0x04,0x04}, // 1
+                     {0x00,0x30,0x48,0x04,0x04,0x38,0x40,0x7c}, // 2
+                     {0x00,0x38,0x04,0x04,0x18,0x04,0x44,0x38}, // 3
+                     {0x00,0x04,0x0c,0x14,0x24,0x7e,0x04,0x04}, // 4
+                     {0x00,0x7c,0x40,0x40,0x78,0x04,0x04,0x38}, // 5
+                     {0x00,0x38,0x40,0x40,0x78,0x44,0x44,0x38}, // 6
+                     {0x00,0x7c,0x04,0x04,0x08,0x08,0x10,0x10}, // 7
+                     {0x00,0x3c,0x44,0x44,0x38,0x44,0x44,0x78}, // 8
+                     {0x00,0x38,0x44,0x44,0x3c,0x04,0x04,0x78}, // 9
+                     {0x00,0x18,0x18,0x00,0x00,0x18,0x18,0x00}, // :
+                     {0x00,0x18,0x18,0x00,0x00,0x18,0x18,0x08}, // ;
+                     {0x00,0x10,0x20,0x40,0x80,0x40,0x20,0x10}, // <
+                     {0x00,0x00,0x7e,0x00,0x00,0xfc,0x00,0x00}, // =
+                     {0x00,0x08,0x04,0x02,0x01,0x02,0x04,0x08}, // >
+                     {0x00,0x38,0x44,0x04,0x08,0x10,0x00,0x10}, // ?
+                     {0x00,0x30,0x48,0xba,0xba,0x84,0x78,0x00}, // @
+                     {0x7e,0x7e,0x42,0x42,0x7e,0x7e,0x42,0x42}, // A
+                     {0x7c,0x42,0x42,0x42,0x7c,0x42,0x42,0x7e}, // B
+                     {0x3e,0x40,0x40,0x40,0x40,0x40,0x40,0x3e}, // C
+                     {0x78,0x44,0x42,0x42,0x42,0x42,0x44,0x78}, // D
+                     {0x7e,0x40,0x40,0x7c,0x7c,0x40,0x40,0x7e}, // E
+                     {0x7e,0x40,0x40,0x40,0x7c,0x40,0x40,0x40}, // F
+                     {0x3e,0x40,0x40,0x40,0x5e,0x42,0x42,0x7c}, // G
+                     {0x42,0x42,0x42,0x7e,0x7e,0x42,0x42,0x42}, // H
+                     {0x7e,0x18,0x18,0x18,0x18,0x18,0x18,0x7e}, // I
+                     {0x04,0x04,0x04,0x04,0x84,0x84,0x84,0xfc}, // J
+                     {0x42,0x44,0x48,0x50,0x70,0x58,0x4c,0x46}, // K
+                     {0x40,0x40,0x40,0x40,0x40,0x40,0x40,0x7e}, // L
+                     {0xc3,0xe7,0xbd,0x99,0x81,0x81,0x81,0x81}, // M
+                     {0x42,0x42,0x62,0x72,0x5a,0x4e,0x46,0x42}, // N
+                     {0x3c,0x42,0x42,0x42,0x42,0x42,0x42,0x3c}, // O
+                     {0x7c,0x42,0x42,0x42,0x42,0x7c,0x40,0x40}, // P
+                     {0x3c,0x42,0x42,0x42,0x52,0x4a,0x44,0x3a}, // Q
+                     {0x7c,0x42,0x42,0x42,0x7c,0x58,0x4c,0x46}, // R
+                     {0x3e,0x40,0x40,0x40,0x3c,0x02,0x02,0x7c}, // S
+                     {0x7e,0x5a,0x5a,0x18,0x18,0x18,0x18,0x18}, // T
+                     {0x42,0x42,0x42,0x42,0x42,0x42,0x42,0x3c}, // U
+                     {0x42,0x42,0x42,0x42,0x42,0x42,0x24,0x18}, // V
+                     {0x81,0x81,0x99,0x99,0x99,0xbd,0xc3,0x81}, // W
+                     {0x42,0x42,0x24,0x18,0x18,0x24,0x42,0x42}, // X
+                     {0x42,0x42,0x42,0x24,0x18,0x18,0x18,0x18}, // Y
+                     {0x7e,0x02,0x04,0x7e,0x10,0x20,0x40,0x7e}, // Z
+                      
+                  }; 
+ //Declaramos los bytes que conforman nuestra animacion  
+ byte a[8]={ B00001000,
+            B00001100,
+            B00001110,
+            B11111111,
+            B11111111,
+            B00001110,
+            B00001100,
+            B00001000};
+ 
+byte b[8]={ B00000100,
+            B00000110,
+            B00000111,
+            B01111111,
+            B01111111,
+            B00000111,
+            B00000110,
+            B00000100};
+ 
+byte c[8]={ B00000010,
+            B00000011,
+            B00000011,
+            B00111111,
+            B00111111,
+            B00000011,
+            B00000011,
+            B00000010};
+ 
+byte d[8]={ B00000001,
+            B00000001,
+            B00000001,
+            B00011111,
+            B00011111,
+            B00000001,
+            B00000001,
+            B00000001};
+ 
+byte e[8]={ B00000000,
+            B00000000,
+            B00000000,
+            B00001111,
+            B00001111,
+            B00000000,
+            B00000000,
+            B00000000};
+ 
+byte f[8]={ B00000000,
+            B00000000,
+            B00000000,
+            B00000111,
+            B00000111,
+            B00000000,
+            B00000000,
+            B00000000};
+  
+
+              
+void loop() {
+    
+    lmd.display();//Limpiamos el diplay
+    
+    waitInput();//Entramos a un loop para que el arduino espere a recibir algun comando por medio del serial
+
+    //abrimos if que servira para enviar los comandos por serial
+    if(message == "control"){// si es escrito control, entrara al siguiente sub menu para hacer las demas tareas
+      
+      waitInput();//Esperamos que se envíé la siguiente instrucción
+      if(message == "write"){//Escribe un mensaje que se guarda en nuestro buffer text
+        
+         while(Serial.available() > 0) {
+          char t = Serial.read();
+         }
+         while(Serial.available()== 0){
+          delay(200);
+         }
+         Serial.println("ok");
+         Serial.readBytesUntil('*', text, 10);
+         
+      }else if(message == "blank"){// instrucción que limpia la pantalla al encender todos los leds
+          Serial.print("Blank mode ON");
+          for(int i = 0; i<=262;i++){
+            blankOn();
+          }  
+      }else if(message == "show"){//Instruccion que imprime el mensaje guardado en el buffer text
+        Serial.print("Show mode ON");
+        for(int i = 0; i<=256;i++){
+            showOn();
+        }
+      }else if(message == "logo"){//Imprimimos la animación
+         Serial.print("Logo mode On");
+        for(int i = 0; i<=256;i++){
+            logoOn();
+        }
+      }
+  }
+}
+
+//función que nos permite esperar a la entrada de un comando
+void waitInput(){
+  while(Serial.available() > 0) {
+    char t = Serial.read();
+  }
+  while(Serial.available()== 0){
+    delay(200);
+    }
+  message = Serial.readStringUntil('!');
+}
+
+//Funcion que se encarga de limpiar la pantalla al encender todos los leds.
+void blankOn(){
+  lmd.setPixel(x, y, s);
+  // Nos movemos al siguiente pixel
+  if( x++ >= LEDMATRIX_WIDTH )
+  {
+    // Return to left
+    x=0;
+    // Empezamos una nueva linea
+    if( y++ >= 8)
+    {
+      y = 0;  // Regresamnos al incio
+      s = s; // mantenemos encendidos los leds
+    }
+  }
+  // Actualizamos el display
+  lmd.display();          
+}
+//Funcion que se encarga de mostrar el mensaje almacenado en el buffer
+void showOn()
+{
+  len = strlen(text);
+    for(int i= 0; i<10;i++)
+   {
+    Serial.println(text[i]);
+   }
+  drawString(text, len, x, 0);
+  // hacer el cambio en el display
+  lmd.display();
+  delay(ANIM_DELAY);
+  if( --x < len * -8 ) {
+     x = LEDMATRIX_WIDTH;
+  }
+}
+//Funcion que se encarga de encender la animacion programada
+void logoOn(){
+  drawSprite( (byte*)&a, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  lmd.clear();
+  drawSprite( (byte*)&b, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  lmd.clear();
+  drawSprite( (byte*)&c, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  lmd.clear();
+  drawSprite( (byte*)&d, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  lmd.clear();
+  drawSprite( (byte*)&e, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  lmd.clear();
+  drawSprite( (byte*)&f, x++, 0, 8, 8 );
+  lmd.display();
+  delay(ANIM_DELAY);
+ 
+  if( x > LEDMATRIX_WIDTH )
+    x= -1;
+}
+
+//Dibujar el string del largo definido en la posicion
+void drawString(char* text, int len, int x, int y )
+{
+  for( int idx = 0; idx < len; idx ++ )
+  {
+    int c = text[idx] - 32;
+ 
+    // stop if char is outside visible area
+    if( x + idx * 8  > LEDMATRIX_WIDTH )
+      return;
+ 
+    // only draw if char is visible
+    if( 8 + x + idx * 8 > 0 )
+      drawSprite( font[c], x + idx * 8, y, 8, 8 );
+  }
+}
+//Funcion que se encarga de dibujar el sprite de nuestra animacion
+void drawSprite( byte* sprite, int x, int y, int width, int height )
+{
+  byte mask = B10000000;
+  for( int iy = 0; iy < height; iy++ )
+  {
+    for( int ix = 0; ix < width; ix++ )
+    {
+      lmd.setPixel(x + ix, y + iy, (bool)(sprite[iy] & mask ));
+      mask = mask >> 1;
+    }
+    mask = B10000000;
+  }
+}
+
+
