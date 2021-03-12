@@ -287,68 +287,107 @@ void showOn()
 }
 //Funcion que se encarga de encender la animacion programada
 void logoOn(){
+
   drawSprite( (byte*)&a, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   lmd.clear();
+
   drawSprite( (byte*)&b, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   lmd.clear();
+
   drawSprite( (byte*)&c, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   lmd.clear();
+
   drawSprite( (byte*)&d, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   lmd.clear();
+
   drawSprite( (byte*)&e, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   lmd.clear();
+
   drawSprite( (byte*)&f, x++, 0, 8, 8 );
+
   lmd.display();
+
   delay(ANIM_DELAY);
  
   if( x > LEDMATRIX_WIDTH )
+
     x= -1;
+
 }
 
 //Dibujar el string del largo definido en la posicion
 void drawString(char* text, int len, int x, int y )
+
 {
   for( int idx = 0; idx < len; idx ++ )
+
   {
+
     int c = text[idx] - 32;
  
     // stop if char is outside visible area
     if( x + idx * 8  > LEDMATRIX_WIDTH )
+
       return;
  
     // only draw if char is visible
     if( 8 + x + idx * 8 > 0 )
+
       drawSprite( font[c], x + idx * 8, y, 8, 8 );
+
   }
+
 }
+
 //Funcion que se encarga de dibujar el sprite de nuestra animacion
 void drawSprite( byte* sprite, int x, int y, int width, int height )
+
 {
   byte mask = B10000000;
+
   for( int iy = 0; iy < height; iy++ )
+
   {
+
     for( int ix = 0; ix < width; ix++ )
+
     {
+
       lmd.setPixel(x + ix, y + iy, (bool)(sprite[iy] & mask ));
+
       mask = mask >> 1;
+
     }
+
     mask = B10000000;
+
   }
+
 }
 
 Conclusiones
