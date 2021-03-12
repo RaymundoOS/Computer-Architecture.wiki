@@ -345,4 +345,7 @@ void drawSprite( byte* sprite, int x, int y, int width, int height )
   }
 }
 
+Conclusiones
+
+La comunicación serial es un tipo de transmisión de datos en donde se comunican dos dispositivos a través de cierta velocidad previamente establecida, al poder interactuar entre nuestro ordenador y nuestro arduino obtuvimos la posibilidad de transmitir comandos como caracteres que nuestro arduino interpretará y finalmente procederá a realizar acciones dependiendo de estos, finalmente la matrix se comunica por medio de SPI que es otro tipo de comunicación para finalmente prender o apagar ciertos leds de su matrix. Gracias a esta práctica pudimos reafirmar conocimientos aprendidos previamente en la carrera y en la clase, en especial como el flujo de datos debe funcionar. 
 
