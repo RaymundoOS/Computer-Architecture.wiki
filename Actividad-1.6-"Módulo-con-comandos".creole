@@ -36,7 +36,7 @@ GND = GND
 Vin = Vout
 
 Código
-#include <LEDMatrixDriver.hpp>
+{{{}}}include <LEDMatrixDriver.hpp>
 
 //La libreria ocupa los pines de SPI del Arduino, por lo que se conecta en los siguientes pines
 
